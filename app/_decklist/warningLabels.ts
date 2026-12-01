@@ -9,6 +9,7 @@ export const WARNING_LABELS: Record<WarningCode, string> = {
   "unknown-card": "card name",
   singleton: "duplicates",
   companion: "companion",
+  "deck-colours": "deck colours",
 };
 
 // "N entries with ...", in this order
@@ -18,9 +19,17 @@ export const WARNING_PROBLEMS: Record<WarningCode, string> = {
   singleton: "duplicate cards",
   "unknown-card": "unrecognised cards",
   companion: "companion issues",
+  "deck-colours": "deck name colour mismatches",
 };
 
-export const WARNING_ORDER: WarningCode[] = ["points", "deck-size", "singleton", "unknown-card", "companion"];
+export const WARNING_ORDER: WarningCode[] = [
+  "points",
+  "deck-size",
+  "singleton",
+  "unknown-card",
+  "companion",
+  "deck-colours",
+];
 
 export function warningLabel(warnings: DecklistWarning[]): string {
   return [...new Set(warnings.map((warning) => WARNING_LABELS[warning.code]))].join(", ");

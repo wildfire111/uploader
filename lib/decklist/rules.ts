@@ -1,3 +1,4 @@
+import { checkDeckNameColours } from "./colours";
 import { frontFace, isBasicLand } from "./normalise";
 import type { DecklistAnalysis, DecklistWarning } from "./types";
 
@@ -137,7 +138,7 @@ const unknownCardsRule: Rule = (analysis) => {
   return warnings;
 };
 
-const companionRule: Rule = (analysis) => {
+export const companionRule: Rule = (analysis) => {
   const warnings: DecklistWarning[] = [];
   const warn = (message: string) => warnings.push({ code: "companion", message });
   if (analysis.companion && analysis.extraCompanions.length > 0) {
@@ -156,8 +157,18 @@ const companionRule: Rule = (analysis) => {
   return warnings;
 };
 
+const deckColoursRule: Rule = (analysis) =>
+  checkDeckNameColours(analysis.deckName, analysis.colours);
+
 // append here for new checks
-export const RULES: Rule[] = [pointsRule, deckSizeRule, singletonRule, unknownCardsRule, companionRule];
+export const RULES: Rule[] = [
+  pointsRule,
+  deckSizeRule,
+  singletonRule,
+  unknownCardsRule,
+  companionRule,
+  deckColoursRule,
+];
 
 export function checkDecklist(analysis: DecklistAnalysis, rules: Rule[] = RULES): DecklistWarning[] {
   if (analysis.cards.length === 0) {

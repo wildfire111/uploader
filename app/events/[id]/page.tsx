@@ -4,6 +4,7 @@ import { getStoredMoxfieldUsername } from "@/lib/moxfieldAuth";
 import { RefreshingData } from "@/app/RefreshingData";
 import {
   cardAliasesList,
+  cardColoursList,
   cardNamesList,
   companionsList,
   pointsList,
@@ -32,13 +33,21 @@ export default async function EventDetailPage({
   const publishAccount = user.isAdmin ? await getStoredMoxfieldUsername() : null;
 
   // the stored lists; any that are stale are refreshed behind a popup, then the page reloads with them
-  const [points, reserved, cardNames, aliases, companions, stale] = await Promise.all([
+  const [points, reserved, cardNames, cardColours, aliases, companions, stale] = await Promise.all([
     pointsList.get(),
     reservedList.get(),
     cardNamesList.get(),
+    cardColoursList.get(),
     cardAliasesList.get(),
     companionsList.get(),
-    staleListNames([pointsList, reservedList, cardNamesList, cardAliasesList, companionsList]),
+    staleListNames([
+      pointsList,
+      reservedList,
+      cardNamesList,
+      cardColoursList,
+      cardAliasesList,
+      companionsList,
+    ]),
   ]);
 
   return (
@@ -54,6 +63,7 @@ export default async function EventDetailPage({
         aliasList={aliases?.data ?? null}
         companionNames={companions?.data ?? null}
         cardNamesVersion={cardNames?.fetchedAt.getTime() ?? null}
+        cardColoursVersion={cardColours?.fetchedAt.getTime() ?? null}
       />
     </>
   );

@@ -47,6 +47,7 @@ export function EventDetailClient({
   pointsList,
   reservedNames,
   cardNamesVersion,
+  cardColoursVersion,
   aliasList,
   companionNames,
 }: {
@@ -59,6 +60,8 @@ export function EventDetailClient({
   reservedNames: string[] | null;
   // when the stored card-name list was fetched; null until there is one
   cardNamesVersion: number | null;
+  // when the stored card-colour list was fetched; null until there is one
+  cardColoursVersion: number | null;
   aliasList: AliasList | null;
   companionNames: string[] | null;
 }) {
@@ -87,6 +90,7 @@ export function EventDetailClient({
     pointsList,
     reservedNames,
     cardNamesVersion,
+    cardColoursVersion,
     aliasList,
     companionNames,
   });

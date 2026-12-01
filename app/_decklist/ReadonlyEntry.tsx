@@ -42,7 +42,7 @@ export function ReadonlyEntry({
         </dd>
       </div>
       <div className="readonly-field lg:col-start-1">
-        <DecklistChecks decklistRaw={decklistRaw} lists={lists} />
+        <DecklistChecks deckName={deckName} decklistRaw={decklistRaw} lists={lists} />
       </div>
     </dl>
   );

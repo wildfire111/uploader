@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyse, analyse as baseAnalyse, filler, index, knownCards, POINTS_FILE, reserved } from "./fixtures";
 import { buildCardNameSet, buildPointsIndex, parsePointsFile } from "./lists";
-import { allowedPointRange, checkDecklist, RULES, singletonRule } from "./rules";
+import { allowedPointRange, checkDecklist, companionRule, RULES, singletonRule } from "./rules";
 
 // Most of these tests are about the points, size and card-name rules, and their fixture decks
 // repeat cards for convenience, so they run every rule except singleton. It has its own tests.
@@ -322,7 +322,7 @@ describe("checkDecklist", () => {
 describe("companion warnings", () => {
   const companions = buildCardNameSet(["Lurrus of the Dream-Den", "Zirda, the Dawnwaker"]);
   const warnings = (raw: string) =>
-    checkDecklist(analyse(raw, index, null, null, null, companions), [RULES[RULES.length - 1]]);
+    checkDecklist(analyse(raw, index, null, null, null, companions), [companionRule]);
 
   it("has none for a legal companion", () => {
     expect(warnings("1 Flash\nCompanion\n1 Lurrus of the Dream-Den")).toEqual([]);

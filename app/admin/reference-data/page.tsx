@@ -1,7 +1,15 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/guards";
 import { formatTimestamp } from "@/lib/formatDate";
-import { cardAliasesList, cardNamesList, companionsList, landsList, pointsList, reservedList } from "@/lib/referenceLists";
+import {
+  cardAliasesList,
+  cardColoursList,
+  cardNamesList,
+  companionsList,
+  landsList,
+  pointsList,
+  reservedList,
+} from "@/lib/referenceLists";
 import { RefreshButton } from "./RefreshButton";
 
 // Shows what is stored right now, so it must never be served from a cache.
@@ -43,6 +51,12 @@ const SECTIONS = [
     title: "Lands",
     noun: "names",
     about: "Every land, from Scryfall, used by the sideboard guide to hide lands by default. It refreshes itself once it is a day old, when someone opens the sideboard guide.",
+  },
+  {
+    list: cardColoursList,
+    title: "Card colours",
+    noun: "cards",
+    about: "Mana cost pips and explicit mana production for every Magic card, from Scryfall's oracle-cards bulk data, used to show a deck's included colours and validate colour names in deck titles. It refreshes itself once it is a day old.",
   },
 ];
 

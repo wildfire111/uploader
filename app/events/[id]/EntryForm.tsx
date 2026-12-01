@@ -145,6 +145,7 @@ export function EntryForm({
           </label>
 
           <DecklistChecks
+            deckName={fields.deckName}
             decklistRaw={fields.decklistRaw}
             lists={lists}
             typing={decklistFocused}

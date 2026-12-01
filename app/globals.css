@@ -630,4 +630,42 @@
   .sort-indicator {
     @apply text-xs opacity-70;
   }
+
+  .deck-colours {
+    @apply inline-flex items-center gap-1;
+  }
+
+  .mana-pip {
+    @apply inline-flex h-5 w-5 items-center justify-center rounded-full border border-rule/70 text-xs font-bold leading-none;
+  }
+
+  .mana-pip-W {
+    background-color: #f8f5e4;
+    color: #231a10;
+  }
+
+  .mana-pip-U {
+    background-color: #2f7ec4;
+    color: #ffffff;
+  }
+
+  .mana-pip-B {
+    background-color: #2f2a36;
+    color: #f2eef7;
+  }
+
+  .mana-pip-R {
+    background-color: #cf4a32;
+    color: #ffffff;
+  }
+
+  .mana-pip-G {
+    background-color: #2d7d46;
+    color: #ffffff;
+  }
+
+  .mana-pip-C {
+    background-color: #cfc8be;
+    color: #231a10;
+  }
 }

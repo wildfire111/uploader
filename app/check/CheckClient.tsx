@@ -22,12 +22,14 @@ export function CheckClient({
   pointsList,
   reservedNames,
   cardNamesVersion,
+  cardColoursVersion,
   aliasList,
   companionNames,
 }: {
   pointsList: PointsList | null;
   reservedNames: string[] | null;
   cardNamesVersion: number | null;
+  cardColoursVersion: number | null;
   aliasList: AliasList | null;
   companionNames: string[] | null;
 }) {
@@ -42,6 +44,7 @@ export function CheckClient({
     pointsList,
     reservedNames,
     cardNamesVersion,
+    cardColoursVersion,
     aliasList,
     companionNames,
   });
