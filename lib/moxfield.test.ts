@@ -93,7 +93,7 @@ describe("getOrCreateFolderId", () => {
       expect.stringContaining("/v1/deck-folders"),
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ name: "20261004 - Test IQ", parentId: "year-2026" }),
+        body: JSON.stringify({ name: "2026/20261004 - Test IQ" }),
       })
     );
   });
@@ -114,7 +114,7 @@ describe("getOrCreateFolderId", () => {
         })
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ id: "evt-folder", name: "20261004 - Test IQ" }), {
+        new Response(JSON.stringify({ id: "evt-folder", name: "2026/20261004 - Test IQ" }), {
           status: 200,
           headers: { "Content-Type": "application/json" },
         })
@@ -143,7 +143,7 @@ describe("getOrCreateFolderId", () => {
       expect.stringContaining("/v1/deck-folders"),
       expect.objectContaining({
         method: "POST",
-        body: JSON.stringify({ name: "20261004 - Test IQ", parentId: "year-2026" }),
+        body: JSON.stringify({ name: "2026/20261004 - Test IQ" }),
       })
     );
   });
@@ -154,7 +154,7 @@ describe("getOrCreateFolderId", () => {
       new Response(
         JSON.stringify([
           { id: "year-2026", name: "2026" },
-          { id: "existing-evt", name: "20261004 - Test IQ", parentId: "year-2026" },
+          { id: "existing-evt", name: "2026/20261004 - Test IQ" },
         ]),
         { status: 200, headers: { "Content-Type": "application/json" } }
       )
