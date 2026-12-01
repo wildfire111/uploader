@@ -58,7 +58,7 @@ describe("buildPublishNotificationEmail", () => {
       publishedBy: "admin@example.com",
     });
 
-    expect(email.to).toBe("highlanderdecklists@gmail.com");
+    expect(email.to).toBe("michaelleslie@gmail.com");
     expect(email.to).toBe(PUBLISH_NOTIFICATION_EMAIL);
     expect(email.subject).toBe("Event published: Adventurers Guild IQ (14 Sep 2026)");
     expect(email.text).toContain("Event: Adventurers Guild IQ (GGGongIQ26)");
@@ -79,7 +79,7 @@ describe("notifyEventPublished", () => {
     expect(send).toHaveBeenCalledTimes(1);
     expect(send).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: "highlanderdecklists@gmail.com",
+        to: "michaelleslie@gmail.com",
         subject: expect.stringContaining("Adventurers Guild IQ"),
       })
     );

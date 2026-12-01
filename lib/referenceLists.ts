@@ -471,7 +471,8 @@ export const cardColoursList = defineList<CardColourMap>({
         : null;
     const downloadUri = jsonlUri ?? jsonUri;
     if (!downloadUri) {
-      throw new Error("Scryfall's bulk-data reply had no download URL.");
+      const keys = meta && typeof meta === "object" ? Object.keys(meta).join(", ") : String(meta);
+      throw new Error(`Scryfall's bulk-data reply had no download URL (keys: ${keys || "none"}).`);
     }
 
     let bulkResponse: Response;

@@ -2,7 +2,7 @@ import { formatDisplayDate } from "./formatDate";
 import { formatPlacing } from "./placing";
 import type { Entry, Event } from "./types";
 
-export const PUBLISH_NOTIFICATION_EMAIL = "highlanderdecklists@gmail.com";
+export const PUBLISH_NOTIFICATION_EMAIL = "michaelleslie@gmail.com";
 
 type SendEmailFn = (input: { to: string; subject: string; text: string }) => Promise<void>;
 
