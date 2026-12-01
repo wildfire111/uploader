@@ -130,6 +130,15 @@ describe("detectDeckColours", () => {
     expect(colours).toEqual(["U", "B"]);
   });
 
+  it("excludes all colours of a card if any of its colours can't be produced", () => {
+    // Forest + Noble Hierarch produces WUG, but Atraxa needs B too, so Atraxa adds none of its colours
+    const colours = detectDeckColours(
+      [{ name: "Forest" }, { name: "Noble Hierarch" }, { name: "Atraxa, Grand Unifier" }],
+      index
+    );
+    expect(colours).toEqual(["G"]);
+  });
+
   it("does not count Birds of Paradise as producing any colour", () => {
     const colours = detectDeckColours([{ name: "Birds of Paradise" }], index);
     expect(colours).toEqual([]);
@@ -142,9 +151,15 @@ describe("detectDeckColours", () => {
 });
 
 describe("extractDeckNameColourMentions & checkDeckNameColours", () => {
-  it("recognises all-caps WUBRG codes in any order and slash forms", () => {
+  it("recognises WUBRG codes in any order, mixed case, lowercase, and slash forms", () => {
     expect(extractDeckNameColourMentions("UW Control")).toEqual([
       { matched: "UW", colours: ["W", "U"] },
+    ]);
+    expect(extractDeckNameColourMentions("UWg Blink")).toEqual([
+      { matched: "UWg", colours: ["W", "U", "G"] },
+    ]);
+    expect(extractDeckNameColourMentions("uwg blink")).toEqual([
+      { matched: "uwg", colours: ["W", "U", "G"] },
     ]);
     expect(extractDeckNameColourMentions("WURBG Niv")).toEqual([
       { matched: "WURBG", colours: ["W", "U", "B", "R", "G"] },
@@ -157,9 +172,7 @@ describe("extractDeckNameColourMentions & checkDeckNameColours", () => {
     ]);
   });
 
-  it("ignores lowercase words and repeated-letter tokens like WW", () => {
-    expect(extractDeckNameColourMentions("Bug Control")).toEqual([]);
-    expect(extractDeckNameColourMentions("Rug Delver")).toEqual([]);
+  it("ignores repeated-letter tokens and words with non-colour letters", () => {
     expect(extractDeckNameColourMentions("WW Aggro")).toEqual([]);
     expect(extractDeckNameColourMentions("GRN Midrange")).toEqual([]);
   });
