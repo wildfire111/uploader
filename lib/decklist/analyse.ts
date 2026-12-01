@@ -1,3 +1,4 @@
+import { detectDeckColours } from "./colours";
 import { pointsFor, resolveAlias } from "./lists";
 import { frontFace, normaliseCardName } from "./normalise";
 import { classifyLines, parseDecklist, type ClassifiedLine } from "./parse";
@@ -62,8 +63,12 @@ export function markDecklistLines(raw: string, lists: CheckLists, lastLineFinish
   return lines;
 }
 
-export function analyseDecklist(raw: string, lists: CheckLists): DecklistAnalysis {
-  const { points, reserved, cardNames, aliases, companions } = lists;
+export function analyseDecklist(
+  raw: string,
+  lists: CheckLists,
+  deckName?: string | null
+): DecklistAnalysis {
+  const { points, reserved, cardNames, aliases, companions, cardColours } = lists;
   const declared = parseDecklist(raw, cardNameCheck(lists)).map((line) => ({
     ...line,
     // a flavor name counts as the card it is printed on, so everything below sees the real name
@@ -98,6 +103,8 @@ export function analyseDecklist(raw: string, lists: CheckLists): DecklistAnalysi
     reservedCards: reserved
       ? [...new Set(cards.filter((card) => reserved.has(normaliseCardName(card.name))).map((card) => card.name))]
       : [],
+    colours: cardColours ? detectDeckColours(cards, cardColours) : null,
+    deckName: deckName ?? null,
     has: (name) => names.has(normaliseCardName(name)),
   };
 }

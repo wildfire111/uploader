@@ -1,4 +1,9 @@
 import "server-only";
+import {
+  extractCardColourMask,
+  type CardColourMap,
+  type ScryfallColourCard,
+} from "./decklist/colours";
 import { collectAliases, parsePointsFile } from "./decklist/lists";
 import type { AliasList, PointsList } from "./decklist/types";
 import {
@@ -380,6 +385,63 @@ export const landsList = defineList<string[]>({
   size: (names) => names.length,
 });
 
+// Scryfall's oracle-cards bulk file has one entry per unique Magic card (~35,000 cards). We keep
+// only a compact 10-bit colour mask per card (5 bits for mana cost pips, 5 bits for explicit
+// produced mana pips) so deck colour detection runs locally in the browser.
+const ORACLE_CARDS_BULK_URL = "https://api.scryfall.com/bulk-data/oracle-cards";
+const MIN_PLAUSIBLE_COLOURED_CARDS = 15_000;
+const BULK_FETCH_TIMEOUT_MS = 120_000;
+
+export const cardColoursList = defineList<CardColourMap>({
+  name: "card_colours",
+  label: "card-colour list",
+  maxAgeMs: DAY_MS,
+  fetchFresh: async () => {
+    const metaResponse = await fetchChecked("Scryfall", ORACLE_CARDS_BULK_URL, SCRYFALL_HEADERS);
+    const meta = (await metaResponse.json().catch(() => null)) as { download_uri?: unknown } | null;
+    if (typeof meta?.download_uri !== "string" || !meta.download_uri) {
+      throw new Error("Scryfall's bulk-data reply had no download URL.");
+    }
+
+    let bulkResponse: Response;
+    try {
+      bulkResponse = await fetch(meta.download_uri, {
+        headers: SCRYFALL_HEADERS,
+        signal: AbortSignal.timeout(BULK_FETCH_TIMEOUT_MS),
+      });
+    } catch {
+      throw new Error("Could not download Scryfall's oracle-cards file (network error or timeout).");
+    }
+    if (!bulkResponse.ok) {
+      throw new Error(`Scryfall answered with an error (HTTP ${bulkResponse.status}).`);
+    }
+
+    const cards: unknown = await bulkResponse.json().catch(() => null);
+    if (!Array.isArray(cards)) {
+      throw new Error("Scryfall's oracle-cards file wasn't a list of cards.");
+    }
+
+    const colours: CardColourMap = {};
+    for (const card of cards as ScryfallColourCard[]) {
+      if (typeof card?.name !== "string") {
+        continue;
+      }
+      const mask = extractCardColourMask(card);
+      if (mask !== 0) {
+        colours[card.name] = mask;
+      }
+    }
+
+    if (Object.keys(colours).length < MIN_PLAUSIBLE_COLOURED_CARDS) {
+      throw new Error(
+        `Scryfall sent only ${Object.keys(colours).length} cards with colour data, which is too few to be right. Nothing was changed.`,
+      );
+    }
+    return colours;
+  },
+  size: (colours) => Object.keys(colours).length,
+});
+
 // the names of those among `lists` that are stale and due a refresh, for the page to hand to
 // <RefreshingData>
 export async function staleListNames(
@@ -396,4 +458,5 @@ export const referenceLists = [
   cardAliasesList,
   companionsList,
   landsList,
+  cardColoursList,
 ];

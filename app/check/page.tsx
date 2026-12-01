@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { RefreshingData } from "@/app/RefreshingData";
 import {
   cardAliasesList,
+  cardColoursList,
   cardNamesList,
   companionsList,
   pointsList,
@@ -19,13 +20,21 @@ export const metadata: Metadata = {
 };
 
 export default async function CheckPage() {
-  const [points, reserved, cardNames, aliases, companions, stale] = await Promise.all([
+  const [points, reserved, cardNames, cardColours, aliases, companions, stale] = await Promise.all([
     pointsList.get(),
     reservedList.get(),
     cardNamesList.get(),
+    cardColoursList.get(),
     cardAliasesList.get(),
     companionsList.get(),
-    staleListNames([pointsList, reservedList, cardNamesList, cardAliasesList, companionsList]),
+    staleListNames([
+      pointsList,
+      reservedList,
+      cardNamesList,
+      cardColoursList,
+      cardAliasesList,
+      companionsList,
+    ]),
   ]);
 
   return (
@@ -37,6 +46,7 @@ export default async function CheckPage() {
         aliasList={aliases?.data ?? null}
         companionNames={companions?.data ?? null}
         cardNamesVersion={cardNames?.fetchedAt.getTime() ?? null}
+        cardColoursVersion={cardColours?.fetchedAt.getTime() ?? null}
       />
     </>
   );

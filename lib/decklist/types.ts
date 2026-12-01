@@ -1,3 +1,5 @@
+import type { CardColourIndex, ManaColor } from "./colours";
+
 // card name -> points, as stored in the database
 export type PointsList = Record<string, number>;
 // lookup by normalised name, built from a PointsList
@@ -18,6 +20,8 @@ export type CheckLists = {
   aliases: AliasIndex | null;
   // normalised names of the cards that can be a companion
   companions: CardNameSet | null;
+  // normalised card name -> packed cost/produced colour bitmask
+  cardColours?: CardColourIndex | null;
 };
 
 export type Board = "main" | "side";
@@ -42,10 +46,14 @@ export type DecklistAnalysis = {
   companionQuantity: number | null;
   // null when there is no companion or no list of eligible cards to check it against
   companionEligible: boolean | null;
+  // included colours (intersection of mana cost pips and produced mana pips); null if colour data isn't loaded
+  colours: ManaColor[] | null;
+  // deck name associated with the decklist, used to validate colour names in the title
+  deckName: string | null;
   has: (name: string) => boolean;
 };
 
 export type DecklistWarning = {
-  code: "points" | "deck-size" | "unknown-card" | "singleton" | "companion";
+  code: "points" | "deck-size" | "unknown-card" | "singleton" | "companion" | "deck-colours";
   message: string;
 };
