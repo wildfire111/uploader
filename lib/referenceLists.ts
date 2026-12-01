@@ -1,4 +1,7 @@
 import "server-only";
+import { createInterface } from "node:readline";
+import { PassThrough, Readable } from "node:stream";
+import { createGunzip } from "node:zlib";
 import {
   extractCardColourMask,
   type CardColourMap,
@@ -385,9 +388,65 @@ export const landsList = defineList<string[]>({
   size: (names) => names.length,
 });
 
-// Scryfall's oracle-cards bulk file has one entry per unique Magic card (~35,000 cards). We keep
-// only a compact 10-bit colour mask per card (5 bits for mana cost pips, 5 bits for explicit
-// produced mana pips) so deck colour detection runs locally in the browser.
+async function readOracleCardsJsonl(
+  body: ReadableStream<Uint8Array>,
+): Promise<CardColourMap> {
+  const reader = body.getReader();
+  const first = await reader.read();
+  if (first.done || !first.value) {
+    throw new Error("Scryfall's oracle-cards file was empty.");
+  }
+
+  const isGzip =
+    first.value.length >= 2 &&
+    first.value[0] === 0x1f &&
+    first.value[1] === 0x8b;
+
+  const raw = new PassThrough();
+  const pump = (async () => {
+    try {
+      raw.write(first.value);
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        if (value && !raw.write(value)) {
+          await new Promise<void>((resolve) => raw.once("drain", resolve));
+        }
+      }
+      raw.end();
+    } catch (error) {
+      raw.destroy(error instanceof Error ? error : new Error(String(error)));
+    }
+  })();
+
+  const input: Readable = isGzip ? raw.pipe(createGunzip()) : raw;
+  const lines = createInterface({ input, crlfDelay: Infinity });
+  const colours: CardColourMap = {};
+
+  for await (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) {
+      continue;
+    }
+    const card = JSON.parse(trimmed) as ScryfallColourCard;
+    if (typeof card?.name !== "string") {
+      continue;
+    }
+    const mask = extractCardColourMask(card);
+    if (mask !== 0) {
+      colours[card.name] = mask;
+    }
+  }
+  await pump;
+  return colours;
+}
+
+// Scryfall's oracle-cards bulk file has one entry per unique Magic card (~35,000 cards), served
+// as gzipped JSONL (`jsonl_download_uri`). We stream-decompress and keep only a compact 10-bit
+// colour mask per card (5 bits for mana cost pips, 5 bits for explicit produced mana pips) so
+// deck colour detection runs locally in the browser.
 const ORACLE_CARDS_BULK_URL = "https://api.scryfall.com/bulk-data/oracle-cards";
 const MIN_PLAUSIBLE_COLOURED_CARDS = 15_000;
 const BULK_FETCH_TIMEOUT_MS = 120_000;
@@ -398,14 +457,26 @@ export const cardColoursList = defineList<CardColourMap>({
   maxAgeMs: DAY_MS,
   fetchFresh: async () => {
     const metaResponse = await fetchChecked("Scryfall", ORACLE_CARDS_BULK_URL, SCRYFALL_HEADERS);
-    const meta = (await metaResponse.json().catch(() => null)) as { download_uri?: unknown } | null;
-    if (typeof meta?.download_uri !== "string" || !meta.download_uri) {
+    const meta = (await metaResponse.json().catch(() => null)) as {
+      jsonl_download_uri?: unknown;
+      download_uri?: unknown;
+    } | null;
+    const jsonlUri =
+      typeof meta?.jsonl_download_uri === "string" && meta.jsonl_download_uri
+        ? meta.jsonl_download_uri
+        : null;
+    const jsonUri =
+      typeof meta?.download_uri === "string" && meta.download_uri
+        ? meta.download_uri
+        : null;
+    const downloadUri = jsonlUri ?? jsonUri;
+    if (!downloadUri) {
       throw new Error("Scryfall's bulk-data reply had no download URL.");
     }
 
     let bulkResponse: Response;
     try {
-      bulkResponse = await fetch(meta.download_uri, {
+      bulkResponse = await fetch(downloadUri, {
         headers: SCRYFALL_HEADERS,
         signal: AbortSignal.timeout(BULK_FETCH_TIMEOUT_MS),
       });
@@ -416,19 +487,23 @@ export const cardColoursList = defineList<CardColourMap>({
       throw new Error(`Scryfall answered with an error (HTTP ${bulkResponse.status}).`);
     }
 
-    const cards: unknown = await bulkResponse.json().catch(() => null);
-    if (!Array.isArray(cards)) {
-      throw new Error("Scryfall's oracle-cards file wasn't a list of cards.");
-    }
-
-    const colours: CardColourMap = {};
-    for (const card of cards as ScryfallColourCard[]) {
-      if (typeof card?.name !== "string") {
-        continue;
+    let colours: CardColourMap;
+    if (jsonlUri && bulkResponse.body) {
+      colours = await readOracleCardsJsonl(bulkResponse.body as unknown as ReadableStream<Uint8Array>);
+    } else {
+      const cards: unknown = await bulkResponse.json().catch(() => null);
+      if (!Array.isArray(cards)) {
+        throw new Error("Scryfall's oracle-cards file wasn't a list of cards.");
       }
-      const mask = extractCardColourMask(card);
-      if (mask !== 0) {
-        colours[card.name] = mask;
+      colours = {};
+      for (const card of cards as ScryfallColourCard[]) {
+        if (typeof card?.name !== "string") {
+          continue;
+        }
+        const mask = extractCardColourMask(card);
+        if (mask !== 0) {
+          colours[card.name] = mask;
+        }
       }
     }
 
