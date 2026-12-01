@@ -1,6 +1,8 @@
 import { createEventAction } from "@/lib/actions/events";
 import { requireUser } from "@/lib/guards";
 import {
+  EVENT_NAME_PATTERN,
+  EVENT_NAME_SYMBOL_HINT,
   MAX_ATTENDANCE,
   MAX_EVENT_FULL_NAME_LENGTH,
   MAX_EVENT_NAME_LENGTH,
@@ -34,12 +36,14 @@ export default async function NewEventPage({
           id="name"
           name="name"
           maxLength={MAX_EVENT_NAME_LENGTH}
+          pattern={EVENT_NAME_PATTERN}
+          title={EVENT_NAME_SYMBOL_HINT}
           placeholder="GGGongIQ26"
           defaultValue={params.name}
           required
         />
         <p className="-mt-2 text-sm text-muted">
-          The short code that goes in each deck&apos;s title.
+          The short code that goes in each deck&apos;s title. {EVENT_NAME_SYMBOL_HINT}
         </p>
 
         <label htmlFor="fullName">Full event name</label>
@@ -48,12 +52,14 @@ export default async function NewEventPage({
           id="fullName"
           name="fullName"
           maxLength={MAX_EVENT_FULL_NAME_LENGTH}
+          pattern={EVENT_NAME_PATTERN}
+          title={EVENT_NAME_SYMBOL_HINT}
           placeholder="Adventurers Guild IQ"
           defaultValue={params.fullName}
           required
         />
         <p className="-mt-2 text-sm text-muted">
-          The event&apos;s proper name, written in each deck&apos;s description.
+          The event&apos;s proper name, written in each deck&apos;s description. {EVENT_NAME_SYMBOL_HINT}
         </p>
 
         <label htmlFor="date">Date</label>

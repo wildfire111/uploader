@@ -6,6 +6,8 @@ import { extractPdfPages } from "@/lib/pdfImport/extract";
 import { formatPlayerName } from "@/lib/pdfImport/entry";
 import { MeleeFormatError, parseMeleePdf } from "@/lib/pdfImport/melee";
 import {
+  EVENT_NAME_PATTERN,
+  EVENT_NAME_SYMBOL_HINT,
   MAX_ATTENDANCE,
   MAX_EVENT_FULL_NAME_LENGTH,
   MAX_EVENT_NAME_LENGTH,
@@ -75,10 +77,14 @@ export function ImportForm() {
         id="name"
         name="name"
         maxLength={MAX_EVENT_NAME_LENGTH}
+        pattern={EVENT_NAME_PATTERN}
+        title={EVENT_NAME_SYMBOL_HINT}
         placeholder="GGGongIQ26"
         required
       />
-      <p className="-mt-2 text-sm text-muted">The short code that goes in each deck&apos;s title.</p>
+      <p className="-mt-2 text-sm text-muted">
+        The short code that goes in each deck&apos;s title. {EVENT_NAME_SYMBOL_HINT}
+      </p>
 
       <label htmlFor="fullName">Full event name</label>
       <input
@@ -86,9 +92,12 @@ export function ImportForm() {
         id="fullName"
         name="fullName"
         maxLength={MAX_EVENT_FULL_NAME_LENGTH}
+        pattern={EVENT_NAME_PATTERN}
+        title={EVENT_NAME_SYMBOL_HINT}
         placeholder="Adventurers Guild IQ"
         required
       />
+      <p className="-mt-2 text-sm text-muted">{EVENT_NAME_SYMBOL_HINT}</p>
 
       <label htmlFor="date">Date</label>
       <input
