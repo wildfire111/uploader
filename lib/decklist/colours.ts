@@ -149,24 +149,34 @@ export function buildCardColourIndex(map: CardColourMap): CardColourIndex {
   return index;
 }
 
-// Included colours = intersection of (coloured pips in card mana costs) and (explicit coloured
-// mana the deck can produce).
+// Included colours = union of mana cost pips across castable cards, where a card is castable only
+// when every colour in its mana cost is among the explicit coloured mana the deck can produce.
+// If a card is missing any of its colours (e.g. Atraxa with no black source), it doesn't count
+// for any of its colours.
 export function detectDeckColours(
   cards: readonly { name: string }[],
   colourIndex: CardColourIndex
 ): ManaColor[] {
-  let costMask = 0;
-  let prodMask = 0;
+  const masks: number[] = [];
+  let totalProdMask = 0;
   for (const card of cards) {
     const packed =
       colourIndex.get(normaliseCardName(card.name)) ?? colourIndex.get(frontFace(card.name));
     if (packed === undefined) {
       continue;
     }
-    costMask |= unpackCostMask(packed);
-    prodMask |= unpackProdMask(packed);
+    masks.push(packed);
+    totalProdMask |= unpackProdMask(packed);
   }
-  return maskToColours(costMask & prodMask);
+
+  let includedMask = 0;
+  for (const packed of masks) {
+    const costMask = unpackCostMask(packed);
+    if ((costMask & totalProdMask) === costMask) {
+      includedMask |= costMask;
+    }
+  }
+  return maskToColours(includedMask);
 }
 
 // Guilds (with common spellings), Alara shards, Tarkir wedges, and Ikoria triomes.
@@ -208,10 +218,10 @@ const NAMED_PATTERN = new RegExp(
   "gi"
 );
 
-// Matches either slash-separated uppercase colour letters (e.g. "U/W", "W/U/B") or a contiguous
-// all-caps sequence of 1-5 letters from WUBRG (e.g. "UW", "UBG", "WURBG").
-const UPPERCASE_CODE_PATTERN =
-  /(?<![A-Za-z0-9./])([WUBRG](?:\/[WUBRG]){1,4}|[WUBRG]{1,5})(?![A-Za-z0-9./])/g;
+// Matches either slash-separated colour letters (e.g. "U/W", "u/w/g") or a contiguous sequence
+// of 1-5 letters from WUBRG in any case (e.g. "UW", "UWg", "uwg", "UBG", "WURBG").
+const COLOUR_CODE_PATTERN =
+  /(?<![A-Za-z0-9./])([WUBRG](?:\/[WUBRG]){1,4}|[WUBRG]{1,5})(?![A-Za-z0-9./])/gi;
 
 export type ColourMention = {
   matched: string;
@@ -244,9 +254,9 @@ export function extractDeckNameColourMentions(deckName: string): ColourMention[]
     }
   }
 
-  for (const match of deckName.matchAll(UPPERCASE_CODE_PATTERN)) {
+  for (const match of deckName.matchAll(COLOUR_CODE_PATTERN)) {
     const token = match[1];
-    const letters = token.replace(/\//g, "").split("") as ManaColor[];
+    const letters = token.replace(/\//g, "").toUpperCase().split("") as ManaColor[];
     if (hasUniqueLetters(letters)) {
       add(token, letters);
     }
