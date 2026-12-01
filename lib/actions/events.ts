@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { actionError, actionOk, type ActionResult } from "@/lib/actionResult";
 import { getCurrentUser } from "@/lib/auth";
+import { sendEmail } from "@/lib/email";
 import { NOT_LOGGED_IN, requireUser } from "@/lib/guards";
 import {
   canDeleteEvent,
@@ -24,6 +25,7 @@ import {
   updateEventDetails,
 } from "@/lib/queries/events";
 import { MAX_IMPORT_ENTRIES, normaliseImportedEntry, type ImportedEntry } from "@/lib/pdfImport/entry";
+import { notifyEventSubmitted } from "@/lib/submitNotification";
 import { checkTitleLength, formatDeckTitle } from "@/lib/title";
 import type { Event, EventDetailsInput } from "@/lib/types";
 import { validateEventDetails } from "@/lib/validation";
@@ -171,7 +173,26 @@ export async function submitEventAction(eventId: string): Promise<ActionResult<n
     return actionError("This event can't be submitted right now.");
   }
 
-  await setEventStatus(eventId, "submitted");
+  const updated = await setEventStatus(eventId, "submitted");
+  const baseUrl =
+    process.env.BETTER_AUTH_URL ??
+    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null);
+  try {
+    await notifyEventSubmitted(
+      {
+        event: updated,
+        entries,
+        submittedBy: user.email,
+        eventUrl: baseUrl ? `${baseUrl.replace(/\/$/, "")}/events/${eventId}` : null,
+      },
+      sendEmail
+    );
+  } catch (error) {
+    console.error(
+      `Event ${eventId} submitted, but notification email failed:`,
+      error instanceof Error ? error.message : error
+    );
+  }
   redirect("/?submitted=1");
 }
 
