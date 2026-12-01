@@ -2,50 +2,55 @@ import { formatDisplayDate } from "./formatDate";
 import { formatPlacing } from "./placing";
 import type { Entry, Event } from "./types";
 
-export const PUBLISH_NOTIFICATION_EMAIL = "michaelleslie@gmail.com";
+export const SUBMIT_NOTIFICATION_EMAIL = "michaelleslie@gmail.com";
 
 type SendEmailFn = (input: { to: string; subject: string; text: string }) => Promise<void>;
 
-export function buildPublishNotificationEmail(input: {
+export function buildSubmitNotificationEmail(input: {
   event: Event;
   entries: Entry[];
-  publishedBy: string;
+  submittedBy: string;
+  eventUrl?: string | null;
 }): { to: string; subject: string; text: string } {
-  const { event, entries, publishedBy } = input;
+  const { event, entries, submittedBy, eventUrl } = input;
   const date = formatDisplayDate(event.date);
   const deckLines = entries.map(
     (entry) => `- ${formatPlacing(entry, event.attendance)} ${entry.playerName} — ${entry.deckName}`
   );
 
   const lines = [
-    `A new event has been published to Moxfield.`,
+    `An event has been submitted for review.`,
     "",
     `Event: ${event.fullName} (${event.name})`,
     `Date: ${date}`,
     `Attendance: ${event.attendance}`,
     `Decks: ${entries.length}`,
-    `Submitted by: ${event.createdBy}`,
-    `Published by: ${publishedBy}`,
+    `Submitted by: ${submittedBy}`,
   ];
+
+  if (eventUrl) {
+    lines.push("", `Review event: ${eventUrl}`);
+  }
 
   if (deckLines.length > 0) {
     lines.push("", "Decklists:", ...deckLines);
   }
 
   return {
-    to: PUBLISH_NOTIFICATION_EMAIL,
-    subject: `Event published: ${event.fullName} (${date})`,
+    to: SUBMIT_NOTIFICATION_EMAIL,
+    subject: `Event submitted for review: ${event.fullName} (${date})`,
     text: lines.join("\n"),
   };
 }
 
-export async function notifyEventPublished(
+export async function notifyEventSubmitted(
   input: {
     event: Event;
     entries: Entry[];
-    publishedBy: string;
+    submittedBy: string;
+    eventUrl?: string | null;
   },
   send: SendEmailFn
 ): Promise<void> {
-  await send(buildPublishNotificationEmail(input));
+  await send(buildSubmitNotificationEmail(input));
 }
