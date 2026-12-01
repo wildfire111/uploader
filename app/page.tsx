@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/guards";
 import { formatDisplayDate } from "@/lib/formatDate";
 import { getEventsForUser } from "@/lib/queries/events";
 import { getStatusLabelWithProgress } from "@/lib/statusLabel";
+import { EventsTable } from "./EventsTable";
 
 export default async function EventsPage({
   searchParams,
@@ -34,39 +35,39 @@ export default async function EventsPage({
         <p>Submitted for review. An admin will check it before it&apos;s published to Moxfield.</p>
       ) : null}
 
-      <table>
-        <thead>
-          <tr>
-            <th className="cell-name">Name</th>
-            <th>Date</th>
-            <th>Decks</th>
-            <th>Status</th>
-            {user.isAdmin ? <th>Submitted by</th> : null}
-          </tr>
-        </thead>
-        <tbody>
-          {events.map((event) => (
-            <tr key={event.id}>
-              <td className="cell-name" title={event.name}>
-                <Link href={`/events/${event.id}`}>{event.name}</Link>
-              </td>
-              <td>{formatDisplayDate(event.date)}</td>
-              <td>{event.entryCount}</td>
-              <td>
-                {getStatusLabelWithProgress(event.status, event.publishedCount, event.entryCount)}
-              </td>
-              {user.isAdmin ? (
-                <td>{event.createdBy === user.email ? "(you)" : event.createdBy}</td>
-              ) : null}
-            </tr>
-          ))}
-          {events.length === 0 ? (
+      {user.isAdmin ? (
+        <EventsTable events={events} currentUserEmail={user.email} />
+      ) : (
+        <table>
+          <thead>
             <tr>
-              <td colSpan={user.isAdmin ? 5 : 4}>No events yet.</td>
+              <th className="cell-name">Name</th>
+              <th>Date</th>
+              <th>Decks</th>
+              <th>Status</th>
             </tr>
-          ) : null}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {events.map((event) => (
+              <tr key={event.id}>
+                <td className="cell-name" title={event.name}>
+                  <Link href={`/events/${event.id}`}>{event.name}</Link>
+                </td>
+                <td>{formatDisplayDate(event.date)}</td>
+                <td>{event.entryCount}</td>
+                <td>
+                  {getStatusLabelWithProgress(event.status, event.publishedCount, event.entryCount)}
+                </td>
+              </tr>
+            ))}
+            {events.length === 0 ? (
+              <tr>
+                <td colSpan={4}>No events yet.</td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      )}
     </main>
   );
 }

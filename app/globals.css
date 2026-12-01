@@ -133,12 +133,14 @@
   }
 
   input,
+  select,
   textarea {
     @apply rounded border border-line bg-panel px-2 py-1.5 text-ink placeholder:text-muted/80;
     font: inherit;
   }
 
   input:focus,
+  select:focus,
   textarea:focus {
     @apply border-brand outline-none ring-1 ring-brand;
   }
@@ -603,5 +605,29 @@
   /* the label changes as publishing runs and waits, so the button keeps one width */
   .publish-button {
     @apply min-w-[11.5rem] tabular-nums;
+  }
+
+  .events-filter-bar {
+    @apply mb-4 flex flex-wrap items-end gap-3;
+  }
+
+  .events-filter-bar label {
+    @apply min-w-[10rem] flex-none;
+  }
+
+  .events-filter-bar input[type="search"] {
+    @apply w-56;
+  }
+
+  .events-filter-reset {
+    @apply py-1.5;
+  }
+
+  .sort-header-button {
+    @apply inline-flex items-center gap-1.5 border-0 bg-transparent p-0 font-semibold text-muted hover:bg-transparent hover:text-ink;
+  }
+
+  .sort-indicator {
+    @apply text-xs opacity-70;
   }
 }
