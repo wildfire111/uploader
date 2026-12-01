@@ -101,6 +101,58 @@ export function parseCreateFolderResponse(body: unknown): CreateFolderOutcome {
   return { ok: false, message: "Moxfield did not create the folder." };
 }
 
+export type MoxfieldFolder = {
+  id: string;
+  name: string;
+  parentId: string | null;
+};
+
+type RawFolderNode = {
+  id?: unknown;
+  name?: unknown;
+  parentId?: unknown;
+  parentFolderId?: unknown;
+  children?: unknown;
+  subFolders?: unknown;
+  folders?: unknown;
+};
+
+function collectFolders(items: unknown, inheritedParentId: string | null, out: MoxfieldFolder[]): void {
+  if (!Array.isArray(items)) {
+    return;
+  }
+  for (const raw of items as RawFolderNode[]) {
+    if (typeof raw?.id !== "string" || !raw.id || typeof raw.name !== "string") {
+      continue;
+    }
+    const explicitParent =
+      typeof raw.parentId === "string" && raw.parentId
+        ? raw.parentId
+        : typeof raw.parentFolderId === "string" && raw.parentFolderId
+          ? raw.parentFolderId
+          : null;
+    const parentId = explicitParent ?? inheritedParentId;
+    out.push({ id: raw.id, name: raw.name, parentId });
+    collectFolders(raw.children, raw.id, out);
+    collectFolders(raw.subFolders, raw.id, out);
+    collectFolders(raw.folders, raw.id, out);
+  }
+}
+
+export function parseDeckFoldersResponse(body: unknown): MoxfieldFolder[] | null {
+  const list = Array.isArray(body)
+    ? body
+    : Array.isArray((body as { data?: unknown } | null)?.data)
+      ? (body as { data: unknown[] }).data
+      : null;
+  if (!list) {
+    return null;
+  }
+  const folders: MoxfieldFolder[] = [];
+  collectFolders(list, null, folders);
+  return folders;
+}
+
 type RefreshOutcome =
   | { ok: true; accessToken: string; refreshToken: string; userName: string | null }
   | { ok: false; message: string };

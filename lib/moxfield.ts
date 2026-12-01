@@ -8,9 +8,11 @@ import {
 import { MOXFIELD_API, moxfieldFetch, readBody } from "./moxfieldHttp";
 import {
   type DeckImportOutcome,
+  type MoxfieldFolder,
   findSideboardCardId,
   parseCardSearchResponse,
   parseCreateFolderResponse,
+  parseDeckFoldersResponse,
   parseDeckImportResponse,
 } from "./moxfieldResponse";
 
@@ -132,8 +134,22 @@ export async function publishDeck(input: PublishDeckInput): Promise<string> {
   throw new MoxfieldContentError(outcome.message);
 }
 
-async function createDeckFolder(name: string): Promise<string> {
-  const response = await authedRequest("POST", "/v1/deck-folders", { name });
+async function listDeckFolders(): Promise<MoxfieldFolder[]> {
+  const response = await authedRequest("GET", "/v1/deck-folders", undefined);
+  const body = await readBody(response);
+  if (!response.ok) {
+    throw new Error(`Moxfield would not list the folders (HTTP ${response.status}): ${describe(body)}`);
+  }
+  const folders = parseDeckFoldersResponse(body);
+  if (!folders) {
+    throw new Error("Moxfield returned an unexpected folder list.");
+  }
+  return folders;
+}
+
+async function createDeckFolder(name: string, parentId?: string): Promise<string> {
+  const payload = parentId ? { name, parentId } : { name };
+  const response = await authedRequest("POST", "/v1/deck-folders", payload);
   const body = await readBody(response);
   if (!response.ok) {
     throw new Error(`Moxfield would not create the folder (HTTP ${response.status}): ${describe(body)}`);
@@ -145,15 +161,37 @@ async function createDeckFolder(name: string): Promise<string> {
   return parsed.id;
 }
 
+function findFolder(
+  folders: MoxfieldFolder[],
+  name: string,
+  parentId: string | null
+): MoxfieldFolder | undefined {
+  const wanted = name.trim().toLowerCase();
+  return folders.find(
+    (folder) => folder.parentId === parentId && folder.name.trim().toLowerCase() === wanted
+  );
+}
+
 export async function getOrCreateFolderId(input: {
   folderId: string | null;
+  yearFolderName: string;
   folderName: string;
   onFolderCreated: (folderId: string) => Promise<void>;
 }): Promise<string> {
   if (input.folderId) {
     return input.folderId;
   }
-  const folderId = await createDeckFolder(input.folderName);
+  const existingFolders = await listDeckFolders();
+  const existingYear = findFolder(existingFolders, input.yearFolderName, null);
+  const yearFolderId = existingYear
+    ? existingYear.id
+    : await createDeckFolder(input.yearFolderName);
+
+  const existingEvent = findFolder(existingFolders, input.folderName, yearFolderId);
+  const folderId = existingEvent
+    ? existingEvent.id
+    : await createDeckFolder(input.folderName, yearFolderId);
+
   await input.onFolderCreated(folderId);
   return folderId;
 }

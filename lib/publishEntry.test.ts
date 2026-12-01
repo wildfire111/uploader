@@ -95,11 +95,15 @@ describe("publishEntry", () => {
     );
   });
 
-  it("asks for the event's folder by its stored id, or its name when there is none yet", async () => {
+  it("asks for the event's folder by its stored id, or its year and name when there is none yet", async () => {
     const deps = makeDeps();
     await publishEntry(makeEntry(), makeEvent({ moxfieldFolderId: "folder-7" }), deps);
     expect(deps.getOrCreateFolderId).toHaveBeenCalledWith(
-      expect.objectContaining({ folderId: "folder-7", folderName: "20261004 - Test Invitational Qualifier" })
+      expect.objectContaining({
+        folderId: "folder-7",
+        yearFolderName: "2026",
+        folderName: "20261004 - Test Invitational Qualifier",
+      })
     );
   });
 
