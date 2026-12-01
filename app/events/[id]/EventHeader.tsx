@@ -2,6 +2,8 @@ import { formatDisplayDate } from "@/lib/formatDate";
 import { getStatusLabelWithProgress } from "@/lib/statusLabel";
 import type { Event } from "@/lib/types";
 import {
+  EVENT_NAME_PATTERN,
+  EVENT_NAME_SYMBOL_HINT,
   MAX_ATTENDANCE,
   MAX_EVENT_FULL_NAME_LENGTH,
   MAX_EVENT_NAME_LENGTH,
@@ -93,6 +95,8 @@ export function EventHeader({
                 <input
                   type="text"
                   maxLength={MAX_EVENT_NAME_LENGTH}
+                  pattern={EVENT_NAME_PATTERN}
+                  title={EVENT_NAME_SYMBOL_HINT}
                   value={fields.name}
                   onChange={(e) => setFields({ ...fields, name: e.target.value })}
                 />
@@ -102,6 +106,8 @@ export function EventHeader({
                 <input
                   type="text"
                   maxLength={MAX_EVENT_FULL_NAME_LENGTH}
+                  pattern={EVENT_NAME_PATTERN}
+                  title={EVENT_NAME_SYMBOL_HINT}
                   value={fields.fullName}
                   onChange={(e) => setFields({ ...fields, fullName: e.target.value })}
                 />

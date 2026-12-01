@@ -2,6 +2,10 @@ import type { EntryInput, EventDetailsInput } from "./types";
 
 export const MAX_EVENT_NAME_LENGTH = 100;
 export const MAX_EVENT_FULL_NAME_LENGTH = 100;
+// Moxfield rejects symbols in event codes and folder names; allow letters, numbers, and spaces only
+export const EVENT_NAME_PATTERN = "^[A-Za-z0-9 ]+$";
+const EVENT_NAME_REGEX = /^[A-Za-z0-9 ]+$/;
+export const EVENT_NAME_SYMBOL_HINT = "Letters, numbers, and spaces only (Moxfield doesn't accept symbols).";
 // keeps the number inside the integer column
 export const MAX_ATTENDANCE = 10_000;
 // year 0000 passes Date() but not postgres
@@ -50,17 +54,25 @@ function isRealDate(value: string): boolean {
 }
 
 export function validateEventDetails(input: EventDetailsInput): string | null {
-  if (input.name.trim() === "") {
+  const name = input.name.trim();
+  if (name === "") {
     return "Enter an event code.";
   }
-  if (input.name.trim().length > MAX_EVENT_NAME_LENGTH) {
+  if (name.length > MAX_EVENT_NAME_LENGTH) {
     return `Event code can be at most ${MAX_EVENT_NAME_LENGTH} characters.`;
   }
-  if (input.fullName.trim() === "") {
+  if (!EVENT_NAME_REGEX.test(name)) {
+    return "Event code can only contain letters, numbers, and spaces (Moxfield doesn't accept symbols).";
+  }
+  const fullName = input.fullName.trim();
+  if (fullName === "") {
     return "Enter the full event name.";
   }
-  if (input.fullName.trim().length > MAX_EVENT_FULL_NAME_LENGTH) {
+  if (fullName.length > MAX_EVENT_FULL_NAME_LENGTH) {
     return `Full event name can be at most ${MAX_EVENT_FULL_NAME_LENGTH} characters.`;
+  }
+  if (!EVENT_NAME_REGEX.test(fullName)) {
+    return "Full event name can only contain letters, numbers, and spaces (Moxfield doesn't accept symbols).";
   }
   if (!isRealDate(input.date.trim())) {
     return "Enter a valid date.";

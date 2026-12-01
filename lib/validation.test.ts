@@ -110,4 +110,17 @@ describe("validateEventDetails", () => {
       validateEventDetails({ ...good, fullName: "x".repeat(MAX_EVENT_FULL_NAME_LENGTH) })
     ).toBeNull();
   });
+
+  it("rejects symbols in event code and full event name", () => {
+    for (const symbol of ["&", "/", "\\", ":", "!", "?", "'", "-", "#", "(", ")", ".", ","]) {
+      expect(validateEventDetails({ ...good, name: `GGGong${symbol}26` })).toMatch(/symbols/i);
+      expect(validateEventDetails({ ...good, fullName: `Adventurers${symbol}Guild IQ` })).toMatch(/symbols/i);
+    }
+  });
+
+  it("accepts letters, numbers, and spaces in event code and full event name", () => {
+    expect(
+      validateEventDetails({ ...good, name: "GG Gong IQ 26", fullName: "Adventurers Guild IQ 2026" })
+    ).toBeNull();
+  });
 });
