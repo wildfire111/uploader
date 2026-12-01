@@ -147,9 +147,8 @@ async function listDeckFolders(): Promise<MoxfieldFolder[]> {
   return folders;
 }
 
-async function createDeckFolder(name: string, parentId?: string): Promise<string> {
-  const payload = parentId ? { name, parentId } : { name };
-  const response = await authedRequest("POST", "/v1/deck-folders", payload);
+async function createDeckFolder(name: string): Promise<string> {
+  const response = await authedRequest("POST", "/v1/deck-folders", { name });
   const body = await readBody(response);
   if (!response.ok) {
     throw new Error(`Moxfield would not create the folder (HTTP ${response.status}): ${describe(body)}`);
@@ -161,15 +160,9 @@ async function createDeckFolder(name: string, parentId?: string): Promise<string
   return parsed.id;
 }
 
-function findFolder(
-  folders: MoxfieldFolder[],
-  name: string,
-  parentId: string | null
-): MoxfieldFolder | undefined {
+function findFolder(folders: MoxfieldFolder[], name: string): MoxfieldFolder | undefined {
   const wanted = name.trim().toLowerCase();
-  return folders.find(
-    (folder) => folder.parentId === parentId && folder.name.trim().toLowerCase() === wanted
-  );
+  return folders.find((folder) => folder.name.trim().toLowerCase() === wanted);
 }
 
 export async function getOrCreateFolderId(input: {
@@ -182,15 +175,16 @@ export async function getOrCreateFolderId(input: {
     return input.folderId;
   }
   const existingFolders = await listDeckFolders();
-  const existingYear = findFolder(existingFolders, input.yearFolderName, null);
-  const yearFolderId = existingYear
-    ? existingYear.id
-    : await createDeckFolder(input.yearFolderName);
+  if (!findFolder(existingFolders, input.yearFolderName)) {
+    await createDeckFolder(input.yearFolderName);
+  }
 
-  const existingEvent = findFolder(existingFolders, input.folderName, yearFolderId);
+  // Moxfield nests folders using "/" in the folder name (e.g. "2026/20261004 - Event Name")
+  const nestedFolderName = `${input.yearFolderName}/${input.folderName}`;
+  const existingEvent = findFolder(existingFolders, nestedFolderName);
   const folderId = existingEvent
     ? existingEvent.id
-    : await createDeckFolder(input.folderName, yearFolderId);
+    : await createDeckFolder(nestedFolderName);
 
   await input.onFolderCreated(folderId);
   return folderId;
