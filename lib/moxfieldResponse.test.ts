@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isDeadRefreshTokenResponse,
   parseCreateFolderResponse,
+  parseDeckFoldersResponse,
   findSideboardCardId,
   parseCardSearchResponse,
   parseDeckImportResponse,
@@ -90,6 +91,43 @@ describe("parseCreateFolderResponse", () => {
     expect(parseCreateFolderResponse({ name: "asdasdas" }).ok).toBe(false);
     expect(parseCreateFolderResponse(null).ok).toBe(false);
     expect(parseCreateFolderResponse("oops").ok).toBe(false);
+  });
+});
+
+describe("parseDeckFoldersResponse", () => {
+  it("parses a flat array of folders with optional parentId", () => {
+    expect(
+      parseDeckFoldersResponse([
+        { id: "y26", name: "2026" },
+        { id: "ev1", name: "20261001 - Spring IQ", parentId: "y26" },
+      ])
+    ).toEqual([
+      { id: "y26", name: "2026", parentId: null },
+      { id: "ev1", name: "20261001 - Spring IQ", parentId: "y26" },
+    ]);
+  });
+
+  it("parses a wrapped data response and nested children", () => {
+    expect(
+      parseDeckFoldersResponse({
+        data: [
+          {
+            id: "y26",
+            name: "2026",
+            children: [{ id: "ev1", name: "20261001 - Spring IQ" }],
+          },
+        ],
+      })
+    ).toEqual([
+      { id: "y26", name: "2026", parentId: null },
+      { id: "ev1", name: "20261001 - Spring IQ", parentId: "y26" },
+    ]);
+  });
+
+  it("returns null for non-folder payloads", () => {
+    expect(parseDeckFoldersResponse(null)).toBeNull();
+    expect(parseDeckFoldersResponse({})).toBeNull();
+    expect(parseDeckFoldersResponse("oops")).toBeNull();
   });
 });
 

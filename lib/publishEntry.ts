@@ -1,5 +1,5 @@
 import { formatDeckDescription } from "./description";
-import { formatDeckFolderName } from "./folderName";
+import { formatDeckFolderName, formatYearFolderName } from "./folderName";
 import { formatDeckTitle } from "./title";
 import type { Entry, Event } from "./types";
 
@@ -14,6 +14,7 @@ export type PublishDeps = {
   setEventMoxfieldFolderId(eventId: string, folderId: string): Promise<void>;
   getOrCreateFolderId(input: {
     folderId: string | null;
+    yearFolderName: string;
     folderName: string;
     onFolderCreated: (folderId: string) => Promise<void>;
   }): Promise<string>;
@@ -59,6 +60,7 @@ export async function publishEntry(
   try {
     const folderId = await deps.getOrCreateFolderId({
       folderId: event.moxfieldFolderId,
+      yearFolderName: formatYearFolderName(event.date),
       folderName: formatDeckFolderName({ date: event.date, fullName: event.fullName }),
       onFolderCreated: (createdFolderId) =>
         deps.setEventMoxfieldFolderId(event.id, createdFolderId),
