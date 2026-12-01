@@ -1,7 +1,5 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { sendEmail } from "@/lib/email";
-import { notifyEventPublished } from "@/lib/publishNotification";
 import { getEntriesForEvent } from "@/lib/queries/entries";
 import { getEventById, setEventStatusAndRelock } from "@/lib/queries/events";
 
@@ -35,13 +33,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const updated = await setEventStatusAndRelock(id, "published");
-  try {
-    await notifyEventPublished({ event: updated, entries, publishedBy: user.email }, sendEmail);
-  } catch (error) {
-    console.error(
-      `Event ${id} published, but notification email failed:`,
-      error instanceof Error ? error.message : error
-    );
-  }
   return NextResponse.json({ event: updated });
 }
