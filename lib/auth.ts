@@ -10,13 +10,21 @@ import { normaliseEmail } from "./normaliseEmail";
 import { getAllowedUser } from "./queries/allowedUsers";
 import type { AllowedUser } from "./types";
 
-// previews get a new url each deploy, so they use VERCEL_URL
-const baseURL = process.env.BETTER_AUTH_URL ?? `https://${process.env.VERCEL_URL}`;
+// previews use VERCEL_BRANCH_URL so the hostname (and session cookie) stays stable across deploys
+const vercelHost = process.env.VERCEL_BRANCH_URL ?? process.env.VERCEL_URL;
+const baseURL = process.env.BETTER_AUTH_URL ?? (vercelHost ? `https://${vercelHost}` : undefined);
+
+const SESSION_DAYS = 90;
+const DAY_SECONDS = 60 * 60 * 24;
 
 export const auth = betterAuth({
   baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   rateLimit: { enabled: true },
+  session: {
+    expiresIn: SESSION_DAYS * DAY_SECONDS,
+    updateAge: DAY_SECONDS,
+  },
   database: pool,
   plugins: [
     magicLink({

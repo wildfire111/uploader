@@ -174,9 +174,9 @@ export async function submitEventAction(eventId: string): Promise<ActionResult<n
   }
 
   const updated = await setEventStatus(eventId, "submitted");
+  const vercelHost = process.env.VERCEL_BRANCH_URL ?? process.env.VERCEL_URL;
   const baseUrl =
-    process.env.BETTER_AUTH_URL ??
-    (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null);
+    process.env.BETTER_AUTH_URL ?? (vercelHost ? `https://${vercelHost}` : null);
   try {
     await notifyEventSubmitted(
       {
